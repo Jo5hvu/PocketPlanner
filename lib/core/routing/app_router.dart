@@ -1,0 +1,86 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:pocket_planner/core/widgets/app_shell.dart';
+import 'package:pocket_planner/features/authentication/screens/forgot_password_screen.dart';
+import 'package:pocket_planner/features/authentication/screens/login_screen.dart';
+import 'package:pocket_planner/features/authentication/screens/register_screen.dart';
+import 'package:pocket_planner/features/authentication/screens/verify_email_screen.dart';
+import 'package:pocket_planner/features/dashboard/screens/dashboard_screen.dart';
+import 'package:pocket_planner/features/goals/screens/goals_screen.dart';
+import 'package:pocket_planner/features/onboarding/screens/onboarding_screen.dart';
+import 'package:pocket_planner/features/profile/screens/profile_screen.dart';
+import 'package:pocket_planner/features/transactions/screens/add_transaction_screen.dart';
+import 'package:pocket_planner/features/transactions/screens/transactions_screen.dart';
+
+final _rootNavigatorKey = GlobalKey<NavigatorState>();
+
+GoRouter createAppRouter({required String initialLocation}) => GoRouter(
+  navigatorKey: _rootNavigatorKey,
+  initialLocation: initialLocation,
+  routes: [
+    GoRoute(
+      path: '/onboarding',
+      builder: (context, state) => const OnboardingScreen(),
+    ),
+    GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+    GoRoute(
+      path: '/register',
+      builder: (context, state) => const RegisterScreen(),
+    ),
+    GoRoute(
+      path: '/forgot-password',
+      builder: (context, state) => const ForgotPasswordScreen(),
+    ),
+    GoRoute(
+      path: '/verify-email',
+      builder: (context, state) =>
+          VerifyEmailScreen(email: state.extra as String? ?? ''),
+    ),
+    StatefulShellRoute.indexedStack(
+      builder: (context, state, navigationShell) =>
+          AppShell(navigationShell: navigationShell),
+      branches: [
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/home',
+              builder: (context, state) => const DashboardScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/transactions',
+              builder: (context, state) => const TransactionsScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/add',
+              builder: (context, state) => const AddTransactionScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/goals',
+              builder: (context, state) => const GoalsScreen(),
+            ),
+          ],
+        ),
+        StatefulShellBranch(
+          routes: [
+            GoRoute(
+              path: '/profile',
+              builder: (context, state) => const ProfileScreen(),
+            ),
+          ],
+        ),
+      ],
+    ),
+  ],
+);
