@@ -11,31 +11,16 @@ class OnboardingScreen extends StatefulWidget {
 }
 
 class _OnboardingScreenState extends State<OnboardingScreen> {
-  final _income = TextEditingController();
   String _objective = 'Build an emergency fund';
   String _budgetMethod = '50/30/20';
   bool _saving = false;
 
-  @override
-  void dispose() {
-    _income.dispose();
-    super.dispose();
-  }
-
   Future<void> _finish() async {
-    final income = double.tryParse(_income.text.replaceAll(',', ''));
-    if (income == null || income < 0) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter a valid monthly income.')),
-      );
-      return;
-    }
     setState(() => _saving = true);
     final preferences = await SharedPreferences.getInstance();
     await Future.wait([
       preferences.setBool('onboarding_complete', true),
       preferences.setString('financial_objective', _objective),
-      preferences.setDouble('monthly_income', income),
       preferences.setString('budget_method', _budgetMethod),
       preferences.setString('currency', 'MYR'),
     ]);
@@ -88,17 +73,6 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             )
                             .toList(),
                     onChanged: (value) => setState(() => _objective = value!),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _income,
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    decoration: const InputDecoration(
-                      labelText: 'Monthly income',
-                      prefixText: 'RM ',
-                    ),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<String>(

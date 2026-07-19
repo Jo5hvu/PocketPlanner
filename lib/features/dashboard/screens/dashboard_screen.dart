@@ -10,6 +10,8 @@ import 'package:pocket_planner/features/dashboard/widgets/balance_card.dart';
 import 'package:pocket_planner/features/dashboard/widgets/spending_donut_chart.dart';
 import 'package:pocket_planner/features/commitments/providers/commitments_provider.dart';
 import 'package:pocket_planner/features/commitments/widgets/commitments_dashboard_card.dart';
+import 'package:pocket_planner/features/budgets/providers/budgets_provider.dart';
+import 'package:pocket_planner/features/budgets/widgets/budget_summary_card.dart';
 import 'package:pocket_planner/features/goals/providers/goals_provider.dart';
 import 'package:pocket_planner/features/goals/widgets/goal_progress_card.dart';
 import 'package:pocket_planner/features/transactions/providers/transactions_provider.dart';
@@ -24,6 +26,7 @@ class DashboardScreen extends ConsumerWidget {
     final goals = ref.watch(goalsProvider);
     final transactions = ref.watch(transactionsProvider);
     final commitments = ref.watch(commitmentsSummaryProvider);
+    final budgets = ref.watch(budgetsProvider);
     return Scaffold(
       body: SafeArea(
         child: CustomScrollView(
@@ -56,7 +59,7 @@ class DashboardScreen extends ConsumerWidget {
                         ),
                       ),
                       IconButton.filledTonal(
-                        onPressed: () {},
+                        onPressed: () => context.push('/notifications'),
                         icon: const Badge(
                           smallSize: 7,
                           child: Icon(Icons.notifications_none_rounded),
@@ -66,6 +69,16 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   const SizedBox(height: AppSpacing.lg),
                   BalanceCard(summary: summary),
+                  const SizedBox(height: AppSpacing.xl),
+                  SectionHeader(
+                    title: 'Monthly Budget',
+                    actionLabel: 'View All',
+                    onAction: () => context.push('/budgets'),
+                  ),
+                  BudgetSummaryCard(
+                    budgets: budgets,
+                    onTap: () => context.push('/budgets'),
+                  ),
                   const SizedBox(height: AppSpacing.xl),
                   SectionHeader(
                     title: 'Monthly Commitments',
@@ -123,12 +136,6 @@ class DashboardScreen extends ConsumerWidget {
                                 TransactionTile(transaction: transaction),
                             ],
                           ),
-                  ),
-                  const SizedBox(height: AppSpacing.md),
-                  OutlinedButton.icon(
-                    onPressed: () => context.push('/budgets'),
-                    icon: const Icon(Icons.pie_chart_outline_rounded),
-                    label: const Text('View monthly budget'),
                   ),
                 ],
               ),

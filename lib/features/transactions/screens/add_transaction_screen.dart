@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:pocket_planner/core/design/app_tokens.dart';
 import 'package:pocket_planner/core/widgets/finance_card.dart';
+import 'package:pocket_planner/features/categories/models/financial_category.dart';
+import 'package:pocket_planner/features/categories/providers/categories_provider.dart';
 import 'package:pocket_planner/features/transactions/models/transaction_item.dart';
 import 'package:pocket_planner/features/transactions/providers/transactions_provider.dart';
 
@@ -20,7 +22,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   final _amount = TextEditingController();
   final _account = TextEditingController();
   TransactionKind _kind = TransactionKind.expense;
-  SpendingGroup _spendingGroup = SpendingGroup.needs;
+  String? _categoryId;
   DateTime _date = DateTime.now();
   bool _saving = false;
 
@@ -43,28 +45,69 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 
   Future<void> _save() async {
-    if (!_formKey.currentState!.validate()) return;
+    if (_saving || !_formKey.currentState!.validate()) return;
+    final category =
+        (ref.read(activeCategoriesProvider).value ??
+                const <FinancialCategory>[])
+            .where((item) => item.id == _categoryId)
+            .firstOrNull;
+    if (category == null) return;
     setState(() => _saving = true);
-    await ref
-        .read(transactionsProvider.notifier)
-        .add(
-          title: _title.text,
-          account: _account.text,
-          amount: double.parse(_amount.text.replaceAll(',', '')),
-          kind: _kind,
-          spendingGroup: _spendingGroup,
-          date: _date,
-        );
-    if (mounted) {
+    try {
+      await ref
+          .read(transactionsProvider.notifier)
+          .add(
+            title: _title.text,
+            account: _account.text,
+            amount: double.parse(_amount.text.replaceAll(',', '')),
+            kind: _transactionKindFor(category.type),
+            categoryId: _categoryId,
+            date: _date,
+          );
+      if (!mounted) return;
+
+      _formKey.currentState!.reset();
+      _title.clear();
+      _amount.clear();
+      _account.clear();
+      setState(() {
+        _saving = false;
+        _kind = TransactionKind.expense;
+        _categoryId = null;
+        _date = DateTime.now();
+      });
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Transaction saved.')));
       context.go('/transactions');
+    } on Object {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not save the transaction. Please try again.'),
+        ),
+      );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final categories =
+        ref.watch(activeCategoriesProvider).value ??
+        const <FinancialCategory>[];
+    final matchingCategories = categories.where((category) {
+      if (_kind == TransactionKind.income) {
+        return category.type == CategoryType.income;
+      }
+      return switch (category.type) {
+        CategoryType.expense ||
+        CategoryType.savings ||
+        CategoryType.investment ||
+        CategoryType.debt => true,
+        CategoryType.income || CategoryType.financialGoal => false,
+      };
+    }).toList();
     return Scaffold(
       body: SafeArea(
         child: ListView(
@@ -105,30 +148,35 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         ),
                       ],
                       selected: {_kind},
-                      onSelectionChanged: (value) =>
-                          setState(() => _kind = value.first),
+                      onSelectionChanged: (value) => setState(() {
+                        _kind = value.first;
+                        _categoryId = null;
+                      }),
                     ),
                     const SizedBox(height: AppSpacing.lg),
-                    if (_kind != TransactionKind.income) ...[
-                      DropdownButtonFormField<SpendingGroup>(
-                        initialValue: _spendingGroup,
-                        decoration: const InputDecoration(
-                          labelText: 'Spending group',
-                          prefixIcon: Icon(Icons.category_outlined),
-                        ),
-                        items: SpendingGroup.values
-                            .map(
-                              (group) => DropdownMenuItem(
-                                value: group,
-                                child: Text(_groupLabel(group)),
-                              ),
-                            )
-                            .toList(),
-                        onChanged: (value) =>
-                            setState(() => _spendingGroup = value!),
+                    DropdownButtonFormField<String>(
+                      key: ValueKey('category-${_kind.name}-$_categoryId'),
+                      initialValue:
+                          matchingCategories.any((e) => e.id == _categoryId)
+                          ? _categoryId
+                          : null,
+                      decoration: const InputDecoration(
+                        labelText: 'Category',
+                        prefixIcon: Icon(Icons.category_outlined),
                       ),
-                      const SizedBox(height: AppSpacing.md),
-                    ],
+                      items: matchingCategories
+                          .map(
+                            (category) => DropdownMenuItem(
+                              value: category.id,
+                              child: Text(category.name),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: (value) => setState(() => _categoryId = value),
+                      validator: (value) =>
+                          value == null ? 'Choose a category.' : null,
+                    ),
+                    const SizedBox(height: AppSpacing.md),
                     TextFormField(
                       controller: _amount,
                       keyboardType: const TextInputType.numberWithOptions(
@@ -143,8 +191,10 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         final number = double.tryParse(
                           (value ?? '').replaceAll(',', ''),
                         );
-                        return number == null || number <= 0
-                            ? 'Enter an amount greater than zero.'
+                        return number == null ||
+                                !number.isFinite ||
+                                number < 0.01
+                            ? 'Enter an amount of at least RM 0.01.'
                             : null;
                       },
                     ),
@@ -205,9 +255,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   }
 }
 
-String _groupLabel(SpendingGroup group) => switch (group) {
-  SpendingGroup.needs => 'Needs',
-  SpendingGroup.wants => 'Wants',
-  SpendingGroup.savings => 'Savings',
-  SpendingGroup.investments => 'Investments',
+TransactionKind _transactionKindFor(CategoryType type) => switch (type) {
+  CategoryType.income => TransactionKind.income,
+  CategoryType.investment => TransactionKind.investment,
+  CategoryType.expense ||
+  CategoryType.savings ||
+  CategoryType.debt ||
+  CategoryType.financialGoal => TransactionKind.expense,
 };

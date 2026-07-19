@@ -25,20 +25,33 @@ class TransactionsNotifier extends Notifier<List<TransactionItem>> {
     required String account,
     required double amount,
     required TransactionKind kind,
+    String? categoryId,
     SpendingGroup? spendingGroup,
     required DateTime date,
   }) async {
-    final signedAmount = kind == TransactionKind.income
-        ? amount.abs()
-        : -amount.abs();
+    if (!amount.isFinite || amount <= 0) {
+      throw ArgumentError.value(
+        amount,
+        'amount',
+        'Must be finite and positive',
+      );
+    }
+    final amountSen = (amount * 100).round();
+    if (amountSen <= 0) {
+      throw ArgumentError.value(amount, 'amount', 'Must be at least RM 0.01');
+    }
+    final signedAmountSen = kind == TransactionKind.income
+        ? amountSen
+        : -amountSen;
     final item = TransactionItem(
       id: DateTime.now().microsecondsSinceEpoch.toString(),
       title: title.trim(),
       account: account.trim(),
       date: date,
-      amount: signedAmount,
+      amount: signedAmountSen / 100,
       kind: kind,
-      spendingGroup: kind == TransactionKind.income ? null : spendingGroup,
+      categoryId: categoryId,
+      spendingGroup: spendingGroup,
       icon: _iconFor(kind),
     );
     state = [item, ...state];
@@ -96,15 +109,15 @@ final transactionTotalsProvider = Provider<({double income, double expenses})>((
       .where(
         (item) => item.date.year == now.year && item.date.month == now.month,
       );
-  final income = items
+  final incomeSen = items
       .where((item) => item.kind == TransactionKind.income)
-      .fold<double>(0, (sum, item) => sum + item.amount);
-  final expenses = items
+      .fold<int>(0, (sum, item) => sum + item.amountSen);
+  final expensesSen = items
       .where(
         (item) =>
             item.kind == TransactionKind.expense ||
             item.kind == TransactionKind.investment,
       )
-      .fold<double>(0, (sum, item) => sum + item.amount.abs());
-  return (income: income, expenses: expenses);
+      .fold<int>(0, (sum, item) => sum + item.amountSen.abs());
+  return (income: incomeSen / 100, expenses: expensesSen / 100);
 });

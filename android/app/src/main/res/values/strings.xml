@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pocket Planner</string>
+    <string name="monthly_budget_widget_name">Monthly Budget</string>
+    <string name="monthly_budget_widget_description">View monthly spending and remaining budget</string>
+</resources>

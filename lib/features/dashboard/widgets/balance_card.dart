@@ -59,7 +59,7 @@ class BalanceCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     const Text(
-                      'Opening balance + net transactions',
+                      'Net recorded transactions',
                       style: TextStyle(color: Colors.white70, fontSize: 11),
                     ),
                   ],
@@ -103,8 +103,8 @@ class BalanceCard extends StatelessWidget {
         ),
         Container(
           padding: const EdgeInsets.symmetric(vertical: AppSpacing.md),
-          decoration: const BoxDecoration(
-            color: Colors.white,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerLow,
             borderRadius: BorderRadius.vertical(
               bottom: Radius.circular(AppRadii.lg),
             ),
@@ -153,7 +153,7 @@ class FinanceMetric extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       decoration: BoxDecoration(
         border: showDivider
-            ? const Border(right: BorderSide(color: AppColors.border))
+            ? Border(right: BorderSide(color: Theme.of(context).colorScheme.outlineVariant))
             : null,
       ),
       child: Column(
@@ -163,7 +163,7 @@ class FinanceMetric extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(fontSize: 10, color: AppColors.muted),
+            style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 10),
           ),
           const SizedBox(height: 5),
           Text(

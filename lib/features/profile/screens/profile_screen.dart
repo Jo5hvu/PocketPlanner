@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:pocket_planner/core/design/app_tokens.dart';
 import 'package:pocket_planner/core/theme/providers/theme_mode_provider.dart';
-import 'package:pocket_planner/core/utils/currency_formatter.dart';
 import 'package:pocket_planner/core/widgets/finance_card.dart';
 import 'package:pocket_planner/features/profile/providers/profile_settings_provider.dart';
 
@@ -27,11 +27,11 @@ class ProfileScreen extends ConsumerWidget {
             FinanceCard(
               child: Row(
                 children: [
-                  const CircleAvatar(
+                  CircleAvatar(
                     radius: 32,
-                    backgroundColor: AppColors.primaryLight,
-                    foregroundColor: AppColors.primaryDark,
-                    child: Icon(Icons.person_outline_rounded),
+                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                    child: const Icon(Icons.person_outline_rounded),
                   ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
@@ -68,48 +68,22 @@ class ProfileScreen extends ConsumerWidget {
               child: Column(
                 children: [
                   _SettingTile(
+                    icon: Icons.category_outlined,
+                    title: 'Manage categories',
+                    subtitle: 'Create, reorder and archive categories',
+                    onTap: () => context.push('/categories'),
+                  ),
+                  _SettingTile(
                     icon: Icons.currency_exchange_rounded,
                     title: 'Currency',
                     subtitle: settings.currency,
                     onTap: () {},
                   ),
                   _SettingTile(
-                    icon: Icons.account_balance_wallet_outlined,
-                    title: 'Opening balance',
-                    subtitle: formatRinggit(settings.openingBalance),
-                    onTap: () => _editAmount(
-                      context,
-                      title: 'Opening balance',
-                      initialValue: settings.openingBalance,
-                      onSave: ref
-                          .read(profileSettingsProvider.notifier)
-                          .setOpeningBalance,
-                    ),
-                  ),
-                  _SettingTile(
-                    icon: Icons.payments_outlined,
-                    title: 'Monthly income',
-                    subtitle: formatRinggit(settings.monthlyIncome),
-                    onTap: () => _editAmount(
-                      context,
-                      title: 'Expected monthly income',
-                      initialValue: settings.monthlyIncome,
-                      onSave: ref
-                          .read(profileSettingsProvider.notifier)
-                          .setMonthlyIncome,
-                    ),
-                  ),
-                  Material(
-                    type: MaterialType.transparency,
-                    child: SwitchListTile(
-                      value: settings.notificationsEnabled,
-                      onChanged: ref
-                          .read(profileSettingsProvider.notifier)
-                          .toggleNotifications,
-                      secondary: const Icon(Icons.notifications_outlined),
-                      title: const Text('Notifications'),
-                      subtitle: const Text('Budget alerts and goal reminders'),
-                    ),
+                    icon: Icons.notifications_outlined,
+                    title: 'Notifications',
+                    subtitle: 'Budget alerts, commitments and goal reminders',
+                    onTap: () => context.push('/notifications'),
                   ),
                 ],
               ),
@@ -140,8 +114,8 @@ class ProfileScreen extends ConsumerWidget {
                   _SettingTile(
                     icon: Icons.shield_outlined,
                     title: 'Security',
-                    subtitle: 'PIN and biometric settings',
-                    onTap: () {},
+                    subtitle: 'Device lock and biometric settings',
+                    onTap: () => context.push('/security'),
                   ),
                   _SettingTile(
                     icon: Icons.privacy_tip_outlined,
@@ -167,60 +141,6 @@ class ProfileScreen extends ConsumerWidget {
       ),
     );
   }
-}
-
-Future<void> _editAmount(
-  BuildContext context, {
-  required String title,
-  required double initialValue,
-  required Future<void> Function(double value) onSave,
-}) async {
-  final controller = TextEditingController(
-    text: initialValue.toStringAsFixed(2),
-  );
-  final formKey = GlobalKey<FormState>();
-  final value = await showDialog<double>(
-    context: context,
-    builder: (context) => AlertDialog(
-      title: Text(title),
-      content: Form(
-        key: formKey,
-        child: TextFormField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            prefixText: 'RM ',
-            labelText: 'Amount',
-          ),
-          validator: (text) {
-            final amount = double.tryParse((text ?? '').replaceAll(',', ''));
-            return amount == null || amount < 0
-                ? 'Enter a valid amount.'
-                : null;
-          },
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: () {
-            if (!formKey.currentState!.validate()) return;
-            Navigator.pop(
-              context,
-              double.parse(controller.text.replaceAll(',', '')),
-            );
-          },
-          child: const Text('Save'),
-        ),
-      ],
-    ),
-  );
-  controller.dispose();
-  if (value != null) await onSave(value);
 }
 
 class _SettingTile extends StatelessWidget {

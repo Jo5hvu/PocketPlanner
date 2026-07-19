@@ -8,6 +8,9 @@ import 'package:pocket_planner/features/authentication/screens/register_screen.d
 import 'package:pocket_planner/features/authentication/screens/verify_email_screen.dart';
 import 'package:pocket_planner/features/dashboard/screens/dashboard_screen.dart';
 import 'package:pocket_planner/features/commitments/screens/commitments_screen.dart';
+import 'package:pocket_planner/features/categories/screens/manage_categories_screen.dart';
+import 'package:pocket_planner/features/security/screens/security_screen.dart';
+import 'package:pocket_planner/features/notifications/screens/notification_settings_screen.dart';
 import 'package:pocket_planner/features/goals/screens/goals_screen.dart';
 import 'package:pocket_planner/features/onboarding/screens/onboarding_screen.dart';
 import 'package:pocket_planner/features/profile/screens/profile_screen.dart';
@@ -30,6 +33,21 @@ GoRouter createAppRouter({required String initialLocation}) => GoRouter(
       path: '/commitments',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const CommitmentsScreen(),
+    ),
+    GoRoute(
+      path: '/notifications',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const NotificationSettingsScreen(),
+    ),
+    GoRoute(
+      path: '/security',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const SecurityScreen(),
+    ),
+    GoRoute(
+      path: '/categories',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const ManageCategoriesScreen(),
     ),
     GoRoute(
       path: '/budgets',

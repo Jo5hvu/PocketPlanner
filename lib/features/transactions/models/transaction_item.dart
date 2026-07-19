@@ -14,24 +14,28 @@ class TransactionItem {
     required this.kind,
     required this.icon,
     this.spendingGroup,
+    this.categoryId,
   });
   final String id;
   final String title;
   final String account;
   final DateTime date;
   final double amount;
+  int get amountSen => (amount * 100).round();
   final TransactionKind kind;
   final IconData icon;
   final SpendingGroup? spendingGroup;
+  final String? categoryId;
 
   Map<String, Object?> toJson() => {
     'id': id,
     'title': title,
     'account': account,
     'date': date.toIso8601String(),
-    'amount': amount,
+    'amountSen': amountSen,
     'kind': kind.name,
     'spendingGroup': spendingGroup?.name,
+    'categoryId': categoryId,
   };
 
   factory TransactionItem.fromJson(Map<String, dynamic> json) {
@@ -40,11 +44,14 @@ class TransactionItem {
       title: json['title'] as String,
       account: json['account'] as String,
       date: DateTime.parse(json['date'] as String),
-      amount: (json['amount'] as num).toDouble(),
+      amount: json['amountSen'] != null
+          ? (json['amountSen'] as num).toInt() / 100
+          : (json['amount'] as num).toDouble(),
       kind: TransactionKind.values.byName(json['kind'] as String),
       spendingGroup: json['spendingGroup'] == null
           ? null
           : SpendingGroup.values.byName(json['spendingGroup'] as String),
+      categoryId: json['categoryId'] as String?,
       icon: switch (TransactionKind.values.byName(json['kind'] as String)) {
         TransactionKind.income => Icons.south_rounded,
         TransactionKind.expense => Icons.north_rounded,

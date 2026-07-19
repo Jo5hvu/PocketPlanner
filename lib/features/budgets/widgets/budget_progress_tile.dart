@@ -4,11 +4,24 @@ import 'package:pocket_planner/core/utils/currency_formatter.dart';
 import 'package:pocket_planner/features/budgets/models/budget_category.dart';
 
 class BudgetProgressTile extends StatelessWidget {
-  const BudgetProgressTile({required this.budget, super.key});
+  const BudgetProgressTile({
+    required this.budget,
+    required this.onEdit,
+    required this.onDelete,
+    super.key,
+  });
   final BudgetCategory budget;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.sm,
+      AppSpacing.xs,
+      AppSpacing.sm,
+    ),
     child: Row(
       children: [
         CircleAvatar(
@@ -30,8 +43,12 @@ class BudgetProgressTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${(budget.progress * 100).round()}%',
-                    style: Theme.of(context).textTheme.labelMedium,
+                    budget.isOverBudget
+                        ? '${formatCompactRinggit(budget.remainingSen.abs() / 100)} over'
+                        : '${(budget.progress * 100).round()}%',
+                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: budget.isOverBudget ? Theme.of(context).colorScheme.error : null,
+                    ),
                   ),
                 ],
               ),
@@ -50,6 +67,13 @@ class BudgetProgressTile extends StatelessWidget {
               ),
             ],
           ),
+        ),
+        PopupMenuButton<String>(
+          onSelected: (value) => value == 'edit' ? onEdit() : onDelete(),
+          itemBuilder: (_) => const [
+            PopupMenuItem(value: 'edit', child: Text('Edit budget')),
+            PopupMenuItem(value: 'delete', child: Text('Delete budget')),
+          ],
         ),
       ],
     ),

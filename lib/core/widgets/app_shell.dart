@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocket_planner/core/design/app_tokens.dart';
@@ -63,27 +65,20 @@ class AppShell extends StatelessWidget {
   }
   @override
   Widget build(BuildContext context) => Scaffold(
-    extendBody: true,
-    body: navigationShell,
-    floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-    floatingActionButton: Semantics(
-      label: 'Add',
-      button: true,
-      child: SizedBox.square(
-        dimension: 62,
-        child: FloatingActionButton(
-          onPressed: () => _showAddOptions(context),
-          elevation: 5,
-          backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
-          shape: const CircleBorder(),
-          child: const Icon(Icons.add_rounded, size: 31),
+    body: Stack(
+      children: [
+        Positioned.fill(child: navigationShell),
+        Positioned(
+          left: 0,
+          right: 0,
+          bottom: 0,
+          child: _PrimaryBottomNavigation(
+            selectedIndex: navigationShell.currentIndex,
+            onSelected: _select,
+            onAdd: () => _showAddOptions(context),
+          ),
         ),
-      ),
-    ),
-    bottomNavigationBar: _PrimaryBottomNavigation(
-      selectedIndex: navigationShell.currentIndex,
-      onSelected: _select,
+      ],
     ),
   );
 }
@@ -92,45 +87,87 @@ class _PrimaryBottomNavigation extends StatelessWidget {
   const _PrimaryBottomNavigation({
     required this.selectedIndex,
     required this.onSelected,
+    required this.onAdd,
   });
   final int selectedIndex;
   final ValueChanged<int> onSelected;
+  final VoidCallback onAdd;
   @override
-  Widget build(BuildContext context) => BottomAppBar(
-    height: 78,
-    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-    notchMargin: 9,
-    shape: const CircularNotchedRectangle(),
-    color: Theme.of(context).brightness == Brightness.dark
-        ? const Color(0xFF17243B)
-        : Colors.white,
-    elevation: 14,
-    child: Row(
-      children: [
-        _item(context, 0, Icons.home_outlined, Icons.home_rounded, 'Home'),
-        _item(
-          context,
-          1,
-          Icons.receipt_long_outlined,
-          Icons.receipt_long_rounded,
-          'Transactions',
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return SafeArea(
+      minimum: const EdgeInsets.fromLTRB(14, 0, 14, 12),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(26),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: dark ? .28 : .10),
+              blurRadius: 24,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
-        const Spacer(),
-        _item(
-          context,
-          3,
-          Icons.track_changes_outlined,
-          Icons.track_changes_rounded,
-          'Goals',
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(26),
+          child: BackdropFilter(
+            filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: scheme.surface.withValues(alpha: dark ? .34 : .28),
+                borderRadius: BorderRadius.circular(26),
+                border: Border.all(
+                  color: scheme.outline.withValues(alpha: dark ? .38 : .22),
+                  width: .8,
+                ),
+              ),
+              child: Material(
+                type: MaterialType.transparency,
+                child: SizedBox(
+                  height: 68,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Row(
+                      children: [
+                        _item(context, 0, Icons.home_outlined, Icons.home_rounded, 'Home'),
+                        _item(context, 1, Icons.receipt_long_outlined, Icons.receipt_long_rounded, 'Transactions'),
+                        Expanded(child: _addButton(context)),
+                        _item(context, 3, Icons.track_changes_outlined, Icons.track_changes_rounded, 'Goals'),
+                        _item(context, 4, Icons.person_outline_rounded, Icons.person_rounded, 'Profile'),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
         ),
-        _item(
-          context,
-          4,
-          Icons.person_outline_rounded,
-          Icons.person_rounded,
-          'Profile',
+      ),
+    );
+  }
+
+  Widget _addButton(BuildContext context) => Semantics(
+    label: 'Add',
+    button: true,
+    child: Center(
+      child: SizedBox.square(
+        dimension: 46,
+        child: Material(
+          color: Theme.of(context).colorScheme.primary,
+          shape: const CircleBorder(),
+          elevation: 1,
+          child: InkWell(
+            onTap: onAdd,
+            customBorder: const CircleBorder(),
+            child: Icon(
+              Icons.add_rounded,
+              size: 25,
+              color: Theme.of(context).colorScheme.onPrimary,
+            ),
+          ),
         ),
-      ],
+      ),
     ),
   );
   Widget _item(
@@ -150,10 +187,22 @@ class _PrimaryBottomNavigation extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                selected ? selectedIcon : icon,
-                size: 22,
-                color: selected ? AppColors.primary : AppColors.muted,
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 3),
+                decoration: BoxDecoration(
+                  color: selected
+                      ? Theme.of(context).colorScheme.primaryContainer.withValues(alpha: .65)
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(AppRadii.pill),
+                ),
+                child: Icon(
+                  selected ? selectedIcon : icon,
+                  size: 21,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               const SizedBox(height: 3),
               Text(
@@ -162,7 +211,9 @@ class _PrimaryBottomNavigation extends StatelessWidget {
                 style: TextStyle(
                   fontSize: 9.5,
                   fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  color: selected ? AppColors.primary : AppColors.muted,
+                  color: selected
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

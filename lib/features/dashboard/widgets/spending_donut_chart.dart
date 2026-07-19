@@ -7,12 +7,6 @@ import 'package:pocket_planner/features/dashboard/providers/dashboard_provider.d
 class SpendingDonutChart extends StatelessWidget {
   const SpendingDonutChart({required this.categories, super.key});
   final List<SpendingCategory> categories;
-  static const colors = [
-    AppColors.blue,
-    AppColors.orange,
-    AppColors.green,
-    AppColors.purple,
-  ];
   @override
   Widget build(BuildContext context) => LayoutBuilder(
     builder: (context, constraints) {
@@ -31,7 +25,7 @@ class SpendingDonutChart extends StatelessWidget {
                 color: AppColors.muted,
               ),
               SizedBox(height: AppSpacing.sm),
-              Text('Add an expense to see your spending breakdown.'),
+              Text('Add an expense or commitment to see your breakdown.'),
             ],
           ),
         );
@@ -52,7 +46,7 @@ class SpendingDonutChart extends StatelessWidget {
                   for (var index = 0; index < categories.length; index++)
                     PieChartSectionData(
                       value: categories[index].percentage.toDouble(),
-                      color: colors[index],
+                      color: categories[index].color,
                       radius: 26,
                       showTitle: false,
                     ),
@@ -64,15 +58,17 @@ class SpendingDonutChart extends StatelessWidget {
               children: [
                 Text(
                   formatCompactRinggit(total),
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: AppColors.navy,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                const Text(
-                  'Total Expenses',
-                  style: TextStyle(fontSize: 9, color: AppColors.muted),
+                Text(
+                  'Spending + commitments',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.labelMedium?.copyWith(fontSize: 9),
                 ),
               ],
             ),
@@ -90,7 +86,7 @@ class SpendingDonutChart extends StatelessWidget {
                     width: 10,
                     height: 10,
                     decoration: BoxDecoration(
-                      color: colors[index],
+                      color: categories[index].color,
                       shape: BoxShape.circle,
                     ),
                   ),
