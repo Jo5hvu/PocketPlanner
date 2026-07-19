@@ -1,0 +1,110 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:pocket_planner/core/services/local_storage_provider.dart';
+import 'package:pocket_planner/features/transactions/data/transaction_repository.dart';
+import 'package:pocket_planner/features/transactions/models/transaction_item.dart';
+
+final transactionRepositoryProvider = Provider<TransactionRepository>(
+  (ref) => TransactionRepository(ref.watch(sharedPreferencesProvider)),
+);
+
+final transactionsProvider =
+    NotifierProvider<TransactionsNotifier, List<TransactionItem>>(
+      TransactionsNotifier.new,
+    );
+
+class TransactionsNotifier extends Notifier<List<TransactionItem>> {
+  TransactionRepository get _repository =>
+      ref.read(transactionRepositoryProvider);
+
+  @override
+  List<TransactionItem> build() => _repository.load() ?? const [];
+
+  Future<void> add({
+    required String title,
+    required String account,
+    required double amount,
+    required TransactionKind kind,
+    SpendingGroup? spendingGroup,
+    required DateTime date,
+  }) async {
+    final signedAmount = kind == TransactionKind.income
+        ? amount.abs()
+        : -amount.abs();
+    final item = TransactionItem(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
+      title: title.trim(),
+      account: account.trim(),
+      date: date,
+      amount: signedAmount,
+      kind: kind,
+      spendingGroup: kind == TransactionKind.income ? null : spendingGroup,
+      icon: _iconFor(kind),
+    );
+    state = [item, ...state];
+    await _repository.save(state);
+  }
+
+  Future<void> remove(TransactionItem item) async {
+    state = state
+        .where(
+          (candidate) => !identical(candidate, item) && candidate.id != item.id,
+        )
+        .toList();
+    await _repository.save(state);
+  }
+
+  IconData _iconFor(TransactionKind kind) => switch (kind) {
+    TransactionKind.income => Icons.south_rounded,
+    TransactionKind.expense => Icons.north_rounded,
+    TransactionKind.investment => Icons.trending_up_rounded,
+    TransactionKind.transfer => Icons.swap_horiz_rounded,
+  };
+}
+
+final transactionFilterProvider =
+    NotifierProvider<TransactionFilterNotifier, TransactionKind?>(
+      TransactionFilterNotifier.new,
+    );
+
+class TransactionFilterNotifier extends Notifier<TransactionKind?> {
+  @override
+  TransactionKind? build() => null;
+  void select(TransactionKind? value) => state = value;
+}
+
+final filteredTransactionsProvider = Provider<List<TransactionItem>>((ref) {
+  final filter = ref.watch(transactionFilterProvider);
+  final now = DateTime.now();
+  final items = ref
+      .watch(transactionsProvider)
+      .where(
+        (item) => item.date.year == now.year && item.date.month == now.month,
+      )
+      .toList();
+  return filter == null
+      ? items
+      : items.where((item) => item.kind == filter).toList();
+});
+
+final transactionTotalsProvider = Provider<({double income, double expenses})>((
+  ref,
+) {
+  final now = DateTime.now();
+  final items = ref
+      .watch(transactionsProvider)
+      .where(
+        (item) => item.date.year == now.year && item.date.month == now.month,
+      );
+  final income = items
+      .where((item) => item.kind == TransactionKind.income)
+      .fold<double>(0, (sum, item) => sum + item.amount);
+  final expenses = items
+      .where(
+        (item) =>
+            item.kind == TransactionKind.expense ||
+            item.kind == TransactionKind.investment,
+      )
+      .fold<double>(0, (sum, item) => sum + item.amount.abs());
+  return (income: income, expenses: expenses);
+});

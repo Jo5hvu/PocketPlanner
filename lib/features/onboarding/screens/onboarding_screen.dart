@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:pocket_planner/core/config/app_environment.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -38,7 +39,9 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       preferences.setString('budget_method', _budgetMethod),
       preferences.setString('currency', 'MYR'),
     ]);
-    if (mounted) context.go('/login');
+    if (mounted) {
+      context.go(AppEnvironment.authEnabled ? '/login' : '/home');
+    }
   }
 
   @override
@@ -130,7 +133,11 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                             dimension: 20,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Text('Continue to sign in'),
+                        : Text(
+                            AppEnvironment.authEnabled
+                                ? 'Continue to sign in'
+                                : 'Start planning',
+                          ),
                   ),
                 ],
               ),

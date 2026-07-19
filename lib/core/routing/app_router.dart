@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:pocket_planner/core/widgets/app_shell.dart';
+import 'package:pocket_planner/features/budgets/screens/budgets_screen.dart';
 import 'package:pocket_planner/features/authentication/screens/forgot_password_screen.dart';
 import 'package:pocket_planner/features/authentication/screens/login_screen.dart';
 import 'package:pocket_planner/features/authentication/screens/register_screen.dart';
 import 'package:pocket_planner/features/authentication/screens/verify_email_screen.dart';
 import 'package:pocket_planner/features/dashboard/screens/dashboard_screen.dart';
+import 'package:pocket_planner/features/commitments/screens/commitments_screen.dart';
 import 'package:pocket_planner/features/goals/screens/goals_screen.dart';
 import 'package:pocket_planner/features/onboarding/screens/onboarding_screen.dart';
 import 'package:pocket_planner/features/profile/screens/profile_screen.dart';
@@ -18,6 +20,22 @@ GoRouter createAppRouter({required String initialLocation}) => GoRouter(
   navigatorKey: _rootNavigatorKey,
   initialLocation: initialLocation,
   routes: [
+    GoRoute(
+      path: '/commitments/add',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) =>
+          const CommitmentsScreen(openAddOnStart: true),
+    ),
+    GoRoute(
+      path: '/commitments',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const CommitmentsScreen(),
+    ),
+    GoRoute(
+      path: '/budgets',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const BudgetsScreen(),
+    ),
     GoRoute(
       path: '/onboarding',
       builder: (context, state) => const OnboardingScreen(),
