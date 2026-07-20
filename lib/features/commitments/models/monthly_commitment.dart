@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 
-enum CommitmentCategory { housing, utilities, transport, insurance, subscription, loan, other }
+enum CommitmentCategory {
+  housing,
+  utilities,
+  transport,
+  insurance,
+  subscription,
+  loan,
+  other,
+}
 
 class MonthlyCommitment {
   const MonthlyCommitment({
@@ -10,6 +18,7 @@ class MonthlyCommitment {
     required this.dueDay,
     required this.category,
     this.isActive = true,
+    this.paidMonths = const {},
   });
 
   final String id;
@@ -18,6 +27,9 @@ class MonthlyCommitment {
   final int dueDay;
   final CommitmentCategory category;
   final bool isActive;
+  final Set<String> paidMonths;
+
+  bool isPaidFor(DateTime month) => paidMonths.contains(monthKey(month));
 
   double get amount => amountSen / 100;
 
@@ -27,6 +39,7 @@ class MonthlyCommitment {
     int? dueDay,
     CommitmentCategory? category,
     bool? isActive,
+    Set<String>? paidMonths,
   }) => MonthlyCommitment(
     id: id,
     name: name ?? this.name,
@@ -34,6 +47,7 @@ class MonthlyCommitment {
     dueDay: dueDay ?? this.dueDay,
     category: category ?? this.category,
     isActive: isActive ?? this.isActive,
+    paidMonths: paidMonths ?? this.paidMonths,
   );
 
   Map<String, dynamic> toJson() => {
@@ -43,6 +57,7 @@ class MonthlyCommitment {
     'dueDay': dueDay,
     'category': category.name,
     'isActive': isActive,
+    'paidMonths': paidMonths.toList(),
   };
 
   factory MonthlyCommitment.fromJson(Map<String, dynamic> json) {
@@ -55,9 +70,15 @@ class MonthlyCommitment {
       dueDay: (day as num).toInt(),
       category: CommitmentCategory.values.byName(json['category'] as String),
       isActive: json['isActive'] as bool? ?? true,
+      paidMonths: (json['paidMonths'] as List<dynamic>? ?? const [])
+          .whereType<String>()
+          .toSet(),
     );
   }
 }
+
+String monthKey(DateTime date) =>
+    '${date.year}-${date.month.toString().padLeft(2, '0')}';
 
 extension CommitmentCategoryPresentation on CommitmentCategory {
   String get label => switch (this) {

@@ -14,8 +14,10 @@ import 'package:pocket_planner/features/notifications/screens/notification_setti
 import 'package:pocket_planner/features/goals/screens/goals_screen.dart';
 import 'package:pocket_planner/features/onboarding/screens/onboarding_screen.dart';
 import 'package:pocket_planner/features/profile/screens/profile_screen.dart';
+import 'package:pocket_planner/features/accounts/screens/accounts_screen.dart';
 import 'package:pocket_planner/features/transactions/screens/add_transaction_screen.dart';
 import 'package:pocket_planner/features/transactions/screens/transactions_screen.dart';
+import 'package:pocket_planner/features/monthly_plan/screens/monthly_plan_screen.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
@@ -53,6 +55,16 @@ GoRouter createAppRouter({required String initialLocation}) => GoRouter(
       path: '/budgets',
       parentNavigatorKey: _rootNavigatorKey,
       builder: (context, state) => const BudgetsScreen(),
+    ),
+    GoRoute(
+      path: '/accounts',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const AccountsScreen(),
+    ),
+    GoRoute(
+      path: '/monthly-plan',
+      parentNavigatorKey: _rootNavigatorKey,
+      builder: (context, state) => const MonthlyPlanScreen(),
     ),
     GoRoute(
       path: '/onboarding',

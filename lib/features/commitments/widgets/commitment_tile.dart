@@ -9,6 +9,8 @@ class CommitmentTile extends StatelessWidget {
     required this.onEdit,
     required this.onToggle,
     required this.onDelete,
+    required this.isPaid,
+    required this.onPaidChanged,
     super.key,
   });
 
@@ -16,18 +18,24 @@ class CommitmentTile extends StatelessWidget {
   final VoidCallback onEdit;
   final VoidCallback onToggle;
   final VoidCallback onDelete;
+  final bool isPaid;
+  final VoidCallback onPaidChanged;
 
   @override
   Widget build(BuildContext context) => Opacity(
     opacity: commitment.isActive ? 1 : 0.55,
     child: ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.xs),
-      leading: CircleAvatar(
-        backgroundColor: AppColors.primaryLight,
-        foregroundColor: AppColors.primaryDark,
-        child: Icon(commitment.category.icon),
+      leading: Checkbox(
+        value: isPaid,
+        onChanged: commitment.isActive ? (_) => onPaidChanged() : null,
       ),
-      title: Text(commitment.name),
+      title: Text(
+        commitment.name,
+        style: TextStyle(
+          decoration: isPaid ? TextDecoration.lineThrough : null,
+        ),
+      ),
       subtitle: Text(
         '${commitment.category.label} - Due day ${commitment.dueDay}',
       ),

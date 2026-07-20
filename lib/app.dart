@@ -6,7 +6,6 @@ import 'package:pocket_planner/core/theme/providers/theme_mode_provider.dart';
 import 'package:pocket_planner/features/security/widgets/app_lock_gate.dart';
 import 'package:pocket_planner/features/notifications/widgets/notification_coordinator.dart';
 import 'package:pocket_planner/features/notifications/data/notification_service.dart';
-import 'package:pocket_planner/features/home_widget/widgets/monthly_budget_widget_coordinator.dart';
 
 class PocketPlannerApp extends ConsumerStatefulWidget {
   const PocketPlannerApp({required this.initialLocation, super.key});
@@ -69,9 +68,8 @@ class _PocketPlannerAppState extends ConsumerState<PocketPlannerApp> {
       darkTheme: AppTheme.dark,
       themeMode: themeMode,
       routerConfig: _router,
-      builder: (context, child) => MonthlyBudgetWidgetCoordinator(
-        child: NotificationCoordinator(child: AppLockGate(child: child!)),
-      ),
+      builder: (context, child) =>
+          NotificationCoordinator(child: AppLockGate(child: child!)),
     );
   }
 }

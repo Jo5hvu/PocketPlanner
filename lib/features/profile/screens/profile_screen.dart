@@ -29,8 +29,12 @@ class ProfileScreen extends ConsumerWidget {
                 children: [
                   CircleAvatar(
                     radius: 32,
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                    foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onPrimaryContainer,
                     child: const Icon(Icons.person_outline_rounded),
                   ),
                   const SizedBox(width: AppSpacing.md),
@@ -67,6 +71,12 @@ class ProfileScreen extends ConsumerWidget {
               padding: EdgeInsets.zero,
               child: Column(
                 children: [
+                  _SettingTile(
+                    icon: Icons.account_balance_wallet_outlined,
+                    title: 'Manage accounts',
+                    subtitle: 'Banks, e-wallets and investments',
+                    onTap: () => context.push('/accounts'),
+                  ),
                   _SettingTile(
                     icon: Icons.category_outlined,
                     title: 'Manage categories',

@@ -8,11 +8,13 @@ class BudgetProgressTile extends StatelessWidget {
     required this.budget,
     required this.onEdit,
     required this.onDelete,
+    required this.fundingLabel,
     super.key,
   });
   final BudgetCategory budget;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
+  final String fundingLabel;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -43,28 +45,13 @@ class BudgetProgressTile extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    budget.isOverBudget
-                        ? '${formatCompactRinggit(budget.remainingSen.abs() / 100)} over'
-                        : '${(budget.progress * 100).round()}%',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: budget.isOverBudget ? Theme.of(context).colorScheme.error : null,
-                    ),
+                    formatCompactRinggit(budget.budget),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
                 ],
               ),
               const SizedBox(height: AppSpacing.xxs),
-              Text(
-                '${formatCompactRinggit(budget.spent)} / ${formatCompactRinggit(budget.budget)}',
-                style: Theme.of(context).textTheme.bodyMedium,
-              ),
-              const SizedBox(height: AppSpacing.xs),
-              LinearProgressIndicator(
-                value: budget.progress,
-                minHeight: 7,
-                borderRadius: BorderRadius.circular(AppRadii.pill),
-                color: budget.color,
-                backgroundColor: budget.color.withValues(alpha: .12),
-              ),
+              Text(fundingLabel, style: Theme.of(context).textTheme.bodyMedium),
             ],
           ),
         ),

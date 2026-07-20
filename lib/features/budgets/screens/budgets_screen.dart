@@ -8,6 +8,8 @@ import 'package:pocket_planner/core/widgets/state_views.dart';
 import 'package:pocket_planner/features/budgets/models/budget_category.dart';
 import 'package:pocket_planner/features/budgets/providers/budgets_provider.dart';
 import 'package:pocket_planner/features/budgets/widgets/budget_progress_tile.dart';
+import 'package:pocket_planner/features/accounts/models/financial_account.dart';
+import 'package:pocket_planner/features/accounts/providers/accounts_provider.dart';
 import 'package:pocket_planner/features/transactions/models/transaction_item.dart';
 
 class BudgetsScreen extends ConsumerWidget {
@@ -17,27 +19,31 @@ class BudgetsScreen extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref, {
     BudgetCategory? budget,
+    String? suggestedName,
   }) async {
     final month = ref.read(selectedBudgetMonthProvider);
-    final usedGroups = ref
-        .read(budgetsProvider)
-        .where((item) => item.group != budget?.group)
-        .map((item) => item.group)
-        .toSet();
+    final accounts = ref.read(accountsProvider);
     final result = await showDialog<_BudgetFormValue>(
       context: context,
       builder: (_) => _BudgetFormDialog(
         budget: budget,
-        unavailableGroups: usedGroups,
+        accounts: accounts,
+        suggestedName: suggestedName,
       ),
     );
     if (result == null) return;
     try {
-      await ref.read(budgetAllocationsProvider.notifier).saveAllocation(
-        group: result.group,
-        month: month,
-        amountSen: result.amountSen,
-      );
+      await ref
+          .read(budgetAllocationsProvider.notifier)
+          .saveAllocation(
+            group: result.group,
+            month: month,
+            amountSen: result.amountSen,
+            name: result.name,
+            allocationId: budget?.allocation.id,
+            accountId: result.accountId,
+            savingsPocket: result.savingsPocket,
+          );
     } on Object {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -82,13 +88,9 @@ class BudgetsScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final budgets = ref.watch(budgetsProvider);
     final month = ref.watch(selectedBudgetMonthProvider);
-    final spentSen = budgets.fold<int>(0, (sum, item) => sum + item.spentSen);
     final totalSen = budgets.fold<int>(0, (sum, item) => sum + item.budgetSen);
-    final remainingSen = totalSen - spentSen;
-    final progress = totalSen == 0
-        ? 0.0
-        : (spentSen / totalSen).clamp(0, 1).toDouble();
-    final canAdd = budgets.length < SpendingGroup.values.length;
+    final accounts = ref.watch(accountsProvider);
+    final canAdd = accounts.isNotEmpty;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Budgets')),
@@ -116,7 +118,7 @@ class BudgetsScreen extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Overall Budget',
+                    'Detailed monthly plan',
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: AppSpacing.md),
@@ -124,44 +126,25 @@ class BudgetsScreen extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
                       Text(
-                        formatRinggit(spentSen / 100),
+                        formatRinggit(totalSen / 100),
                         style: Theme.of(context).textTheme.headlineSmall,
-                      ),
-                      Flexible(
-                        child: Text(
-                          ' / ${formatRinggit(totalSen / 100)}',
-                          style: Theme.of(context).textTheme.bodyMedium,
-                        ),
                       ),
                     ],
                   ),
                   const SizedBox(height: AppSpacing.md),
-                  LinearProgressIndicator(
-                    value: progress,
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(AppRadii.pill),
-                    color: remainingSen < 0 ? Theme.of(context).colorScheme.error : Theme.of(context).colorScheme.primary,
-                    backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
-                  ),
-                  const SizedBox(height: AppSpacing.sm),
                   Row(
                     children: [
                       Expanded(
                         child: Text(
                           totalSen == 0
-                              ? 'Add an allocation to begin'
-                              : '${(spentSen / totalSen * 100).round()}% used',
+                              ? 'Add an envelope to begin'
+                              : '${budgets.length} planned envelopes',
                           style: Theme.of(context).textTheme.labelMedium,
                         ),
                       ),
                       if (totalSen > 0)
                         Text(
-                          remainingSen >= 0
-                              ? '${formatRinggit(remainingSen / 100)} left'
-                              : '${formatRinggit(remainingSen.abs() / 100)} over',
-                          style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                            color: remainingSen < 0 ? Theme.of(context).colorScheme.error : null,
-                          ),
+                          '${budgets.map((item) => item.allocation.accountId).whereType<String>().toSet().length} funding accounts',
                         ),
                     ],
                   ),
@@ -169,11 +152,30 @@ class BudgetsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.xl),
+            Text(
+              'Quick envelopes',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.xs,
+              runSpacing: AppSpacing.xs,
+              children: [
+                for (final name in _suggestedEnvelopes)
+                  ActionChip(
+                    avatar: const Icon(Icons.add_rounded, size: 17),
+                    label: Text(name),
+                    onPressed: () =>
+                        _showBudgetForm(context, ref, suggestedName: name),
+                  ),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.xl),
             Row(
               children: [
                 Expanded(
                   child: Text(
-                    'By Category',
+                    'Money envelopes',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -192,7 +194,8 @@ class BudgetsScreen extends ConsumerWidget {
                   children: [
                     const EmptyState(
                       title: 'No budget created',
-                      message: 'Create category budgets to monitor your monthly limits.',
+                      message:
+                          'Create category budgets to monitor your monthly limits.',
                       icon: Icons.account_balance_wallet_outlined,
                     ),
                     FilledButton.icon(
@@ -211,6 +214,7 @@ class BudgetsScreen extends ConsumerWidget {
                     for (var index = 0; index < budgets.length; index++) ...[
                       BudgetProgressTile(
                         budget: budgets[index],
+                        fundingLabel: _fundingLabel(budgets[index], accounts),
                         onEdit: () => _showBudgetForm(
                           context,
                           ref,
@@ -254,7 +258,9 @@ class _MonthSelector extends ConsumerWidget {
               ),
               if (!isCurrentMonth)
                 TextButton(
-                  onPressed: ref.read(selectedBudgetMonthProvider.notifier).current,
+                  onPressed: ref
+                      .read(selectedBudgetMonthProvider.notifier)
+                      .current,
                   child: const Text('Back to this month'),
                 ),
             ],
@@ -271,18 +277,29 @@ class _MonthSelector extends ConsumerWidget {
 }
 
 class _BudgetFormValue {
-  const _BudgetFormValue(this.group, this.amountSen);
+  const _BudgetFormValue(
+    this.name,
+    this.group,
+    this.amountSen,
+    this.accountId,
+    this.savingsPocket,
+  );
+  final String name;
   final SpendingGroup group;
   final int amountSen;
+  final String accountId;
+  final String? savingsPocket;
 }
 
 class _BudgetFormDialog extends StatefulWidget {
   const _BudgetFormDialog({
-    required this.unavailableGroups,
+    required this.accounts,
+    this.suggestedName,
     this.budget,
   });
   final BudgetCategory? budget;
-  final Set<SpendingGroup> unavailableGroups;
+  final List<FinancialAccount> accounts;
+  final String? suggestedName;
 
   @override
   State<_BudgetFormDialog> createState() => _BudgetFormDialogState();
@@ -290,22 +307,30 @@ class _BudgetFormDialog extends StatefulWidget {
 
 class _BudgetFormDialogState extends State<_BudgetFormDialog> {
   final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
   final _amount = TextEditingController();
+  final _pocket = TextEditingController();
   late SpendingGroup _group;
+  late String _accountId;
 
   @override
   void initState() {
     super.initState();
     final budget = widget.budget;
-    _group = budget?.group ?? SpendingGroup.values.firstWhere(
-      (group) => !widget.unavailableGroups.contains(group),
-    );
-    if (budget != null) _amount.text = budget.budget.toStringAsFixed(2);
+    _group = budget?.group ?? SpendingGroup.needs;
+    _accountId = budget?.allocation.accountId ?? widget.accounts.first.id;
+    _name.text = budget?.name ?? widget.suggestedName ?? '';
+    if (budget != null) {
+      _amount.text = budget.budget.toStringAsFixed(2);
+      _pocket.text = budget.allocation.savingsPocket ?? '';
+    }
   }
 
   @override
   void dispose() {
+    _name.dispose();
     _amount.dispose();
+    _pocket.dispose();
     super.dispose();
   }
 
@@ -322,49 +347,103 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
 
   void _submit() {
     if (!_formKey.currentState!.validate()) return;
-    Navigator.pop(context, _BudgetFormValue(_group, _parseSen(_amount.text)!));
+    Navigator.pop(
+      context,
+      _BudgetFormValue(
+        _name.text.trim(),
+        _group,
+        _parseSen(_amount.text)!,
+        _accountId,
+        _pocket.text.trim().isEmpty ? null : _pocket.text.trim(),
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) => AlertDialog(
-    title: Text(widget.budget == null ? 'Add monthly budget' : 'Edit monthly budget'),
-    content: Form(
-      key: _formKey,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          DropdownButtonFormField<SpendingGroup>(
-            initialValue: _group,
-            decoration: const InputDecoration(
-              labelText: 'Category',
-              prefixIcon: Icon(Icons.category_outlined),
+    title: Text(
+      widget.budget == null ? 'Add monthly budget' : 'Edit monthly budget',
+    ),
+    content: SingleChildScrollView(
+      child: Form(
+        key: _formKey,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextFormField(
+              controller: _name,
+              autofocus: true,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Envelope name',
+                hintText: 'Food, Petrol, Rent, Emergency Fund',
+                prefixIcon: Icon(Icons.label_outline),
+              ),
+              validator: (value) => (value?.trim().isEmpty ?? true)
+                  ? 'Enter an envelope name.'
+                  : null,
             ),
-            items: SpendingGroup.values
-                .where((group) => !widget.unavailableGroups.contains(group))
-                .map((group) => DropdownMenuItem(
+            const SizedBox(height: AppSpacing.md),
+            DropdownButtonFormField<SpendingGroup>(
+              initialValue: _group,
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.category_outlined),
+              ),
+              items: SpendingGroup.values
+                  .map(
+                    (group) => DropdownMenuItem(
                       value: group,
                       child: Text(group.label),
-                    ))
-                .toList(),
-            onChanged: widget.budget == null
-                ? (value) => setState(() => _group = value!)
-                : null,
-          ),
-          const SizedBox(height: AppSpacing.md),
-          TextFormField(
-            controller: _amount,
-            autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            decoration: const InputDecoration(
-              labelText: 'Monthly limit',
-              prefixText: 'RM ',
-              prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+                    ),
+                  )
+                  .toList(),
+              onChanged: (value) => setState(() => _group = value!),
             ),
-            validator: (value) => _parseSen(value ?? '') == null
-                ? 'Enter an amount above RM 0.00 (max 2 decimals).'
-                : null,
-          ),
-        ],
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _amount,
+              autofocus: true,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Monthly limit',
+                prefixText: 'RM ',
+                prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+              ),
+              validator: (value) => _parseSen(value ?? '') == null
+                  ? 'Enter an amount above RM 0.00 (max 2 decimals).'
+                  : null,
+            ),
+            const SizedBox(height: AppSpacing.md),
+            DropdownButtonFormField<String>(
+              initialValue: _accountId,
+              decoration: const InputDecoration(
+                labelText: 'Stored in account',
+                prefixIcon: Icon(Icons.account_balance_outlined),
+              ),
+              items: [
+                for (final account in widget.accounts)
+                  DropdownMenuItem(
+                    value: account.id,
+                    child: Text(account.name),
+                  ),
+              ],
+              onChanged: (value) => setState(() => _accountId = value!),
+            ),
+            const SizedBox(height: AppSpacing.md),
+            TextFormField(
+              controller: _pocket,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(
+                labelText: 'Tabung / pocket name (optional)',
+                hintText: 'Example: Maybank Car Maintenance',
+                prefixIcon: Icon(Icons.savings_outlined),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
     actions: [
@@ -376,3 +455,23 @@ class _BudgetFormDialogState extends State<_BudgetFormDialog> {
     ],
   );
 }
+
+String _fundingLabel(BudgetCategory budget, List<FinancialAccount> accounts) {
+  final account = accounts
+      .where((item) => item.id == budget.allocation.accountId)
+      .firstOrNull;
+  final accountName = account?.name ?? 'Account not selected';
+  final pocket = budget.allocation.savingsPocket;
+  return pocket == null ? accountName : '$accountName • $pocket';
+}
+
+const _suggestedEnvelopes = <String>[
+  'Food',
+  'Petrol',
+  'Rent',
+  'Entertainment',
+  'Wants',
+  'Wants Savings',
+  'Emergency Fund',
+  'Vehicle Maintenance',
+];

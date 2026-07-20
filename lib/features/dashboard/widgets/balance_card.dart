@@ -153,7 +153,11 @@ class FinanceMetric extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
       decoration: BoxDecoration(
         border: showDivider
-            ? Border(right: BorderSide(color: Theme.of(context).colorScheme.outlineVariant))
+            ? Border(
+                right: BorderSide(
+                  color: Theme.of(context).colorScheme.outlineVariant,
+                ),
+              )
             : null,
       ),
       child: Column(
@@ -163,7 +167,9 @@ class FinanceMetric extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.labelMedium?.copyWith(fontSize: 10),
+            style: Theme.of(
+              context,
+            ).textTheme.labelMedium?.copyWith(fontSize: 10),
           ),
           const SizedBox(height: 5),
           Text(

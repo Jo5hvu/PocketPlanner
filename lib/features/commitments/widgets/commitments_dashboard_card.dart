@@ -5,9 +5,14 @@ import 'package:pocket_planner/core/utils/currency_formatter.dart';
 import 'package:pocket_planner/core/widgets/finance_card.dart';
 
 class CommitmentsDashboardCard extends StatelessWidget {
-  const CommitmentsDashboardCard({required this.summary, required this.onTap, super.key});
+  const CommitmentsDashboardCard({
+    required this.summary,
+    required this.onTap,
+    super.key,
+  });
 
-  final AsyncValue<({int count, int totalSen})> summary;
+  final AsyncValue<({int count, int totalSen, int paidCount, int paidSen})>
+  summary;
   final VoidCallback onTap;
 
   @override
@@ -48,7 +53,13 @@ class CommitmentsDashboardCard extends StatelessWidget {
                   formatRinggit(value.totalSen / 100),
                   style: Theme.of(context).textTheme.titleLarge,
                 ),
-                const Text('Total every month'),
+                Text('${value.paidCount} of ${value.count} paid this month'),
+                const SizedBox(height: AppSpacing.xs),
+                LinearProgressIndicator(
+                  value: value.count == 0 ? 0 : value.paidCount / value.count,
+                  minHeight: 6,
+                  borderRadius: BorderRadius.circular(99),
+                ),
               ],
             ),
           ),

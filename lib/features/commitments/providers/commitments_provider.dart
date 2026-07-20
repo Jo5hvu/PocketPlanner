@@ -18,10 +18,7 @@ class CommitmentsNotifier extends AsyncNotifier<List<MonthlyCommitment>> {
 
   @override
   Future<List<MonthlyCommitment>> build() async =>
-      List<MonthlyCommitment>.of(
-        _repository.load(),
-        growable: true,
-      );
+      List<MonthlyCommitment>.of(_repository.load(), growable: true);
 
   Future<void> add({
     required String name,
@@ -52,6 +49,23 @@ class CommitmentsNotifier extends AsyncNotifier<List<MonthlyCommitment>> {
       for (final candidate in state.requireValue)
         if (candidate.id == item.id)
           candidate.copyWith(isActive: !candidate.isActive)
+        else
+          candidate,
+    ];
+    state = await AsyncValue.guard(() async {
+      await _repository.save(next);
+      return next;
+    });
+  }
+
+  Future<void> togglePaid(MonthlyCommitment item, DateTime month) async {
+    final paidMonths = {...item.paidMonths};
+    final key = monthKey(month);
+    if (!paidMonths.add(key)) paidMonths.remove(key);
+    final next = [
+      for (final candidate in state.requireValue)
+        if (candidate.id == item.id)
+          candidate.copyWith(paidMonths: paidMonths)
         else
           candidate,
     ];
@@ -97,12 +111,19 @@ class CommitmentsNotifier extends AsyncNotifier<List<MonthlyCommitment>> {
   }
 }
 
-final commitmentsSummaryProvider = Provider<AsyncValue<({int count, int totalSen})>>((ref) {
-  return ref.watch(commitmentsProvider).whenData((items) {
-    final active = items.where((item) => item.isActive);
-    return (
-      count: active.length,
-      totalSen: active.fold<int>(0, (sum, item) => sum + item.amountSen),
-    );
-  });
-});
+final commitmentsSummaryProvider =
+    Provider<
+      AsyncValue<({int count, int totalSen, int paidCount, int paidSen})>
+    >((ref) {
+      return ref.watch(commitmentsProvider).whenData((items) {
+        final active = items.where((item) => item.isActive);
+        final now = DateTime.now();
+        final paid = active.where((item) => item.isPaidFor(now));
+        return (
+          count: active.length,
+          totalSen: active.fold<int>(0, (sum, item) => sum + item.amountSen),
+          paidCount: paid.length,
+          paidSen: paid.fold<int>(0, (sum, item) => sum + item.amountSen),
+        );
+      });
+    });

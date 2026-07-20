@@ -32,7 +32,9 @@ class SecurityScreen extends ConsumerWidget {
     } on Object {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Security settings could not be changed.')),
+          const SnackBar(
+            content: Text('Security settings could not be changed.'),
+          ),
         );
       }
     }
@@ -75,8 +77,12 @@ class SecurityScreen extends ConsumerWidget {
               child: Row(
                 children: [
                   CircleAvatar(
-                    backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-                    foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onPrimaryContainer,
                     child: Icon(
                       settings.biometricsEnrolled
                           ? Icons.fingerprint_rounded
@@ -121,7 +127,9 @@ class SecurityScreen extends ConsumerWidget {
                         : null,
                     secondary: const Icon(Icons.shield_outlined),
                     title: const Text('Lock Pocket Planner'),
-                    subtitle: const Text('Require device authentication to open the app'),
+                    subtitle: const Text(
+                      'Require device authentication to open the app',
+                    ),
                   ),
                   if (settings.appLockEnabled) ...[
                     const Divider(height: 1),
@@ -130,11 +138,8 @@ class SecurityScreen extends ConsumerWidget {
                       title: const Text('Lock after'),
                       subtitle: Text(_delayLabel(settings.lockDelaySeconds)),
                       trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => _chooseDelay(
-                        context,
-                        ref,
-                        settings.lockDelaySeconds,
-                      ),
+                      onTap: () =>
+                          _chooseDelay(context, ref, settings.lockDelaySeconds),
                     ),
                     const Divider(height: 1),
                     ListTile(
@@ -183,18 +188,20 @@ class SecurityScreen extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final seconds in const [0, 30, 60, 300])
-              RadioListTile<int>(
-                value: seconds,
-                groupValue: current,
-                title: Text(_delayLabel(seconds)),
-                onChanged: (value) => Navigator.pop(context, value),
-              ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
+        child: RadioGroup<int>(
+          groupValue: current,
+          onChanged: (value) => Navigator.pop(context, value),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final seconds in const [0, 30, 60, 300])
+                RadioListTile<int>(
+                  value: seconds,
+                  title: Text(_delayLabel(seconds)),
+                ),
+              const SizedBox(height: AppSpacing.sm),
+            ],
+          ),
         ),
       ),
     );

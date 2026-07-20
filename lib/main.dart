@@ -10,7 +10,10 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   if (AppEnvironment.hasSupabaseConfig) {
-    await Supabase.initialize(url: AppEnvironment.supabaseUrl, anonKey: AppEnvironment.supabaseAnonKey);
+    await Supabase.initialize(
+      url: AppEnvironment.supabaseUrl,
+      publishableKey: AppEnvironment.supabaseAnonKey,
+    );
   }
   final preferences = await SharedPreferences.getInstance();
   try {

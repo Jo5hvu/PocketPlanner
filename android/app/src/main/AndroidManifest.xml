@@ -6,17 +6,6 @@
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <receiver
-            android:name=".widget.MonthlyBudgetWidgetReceiver"
-            android:exported="true"
-            android:label="@string/monthly_budget_widget_name">
-            <intent-filter>
-                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
-            </intent-filter>
-            <meta-data
-                android:name="android.appwidget.provider"
-                android:resource="@xml/monthly_budget_widget_info" />
-        </receiver>
-        <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />
         <receiver

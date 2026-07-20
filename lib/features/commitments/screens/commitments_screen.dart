@@ -168,7 +168,8 @@ class _CommitmentsScreenState extends ConsumerState<CommitmentsScreen> {
                       children: [
                         const EmptyState(
                           title: 'No monthly commitments',
-                          message: 'Add rent, utilities, loans, subscriptions, or other regular payments.',
+                          message:
+                              'Add rent, utilities, loans, subscriptions, or other regular payments.',
                           icon: Icons.event_repeat_outlined,
                         ),
                         FilledButton.icon(
@@ -181,21 +182,32 @@ class _CommitmentsScreenState extends ConsumerState<CommitmentsScreen> {
                   )
                 else
                   FinanceCard(
-                    padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                    padding: const EdgeInsets.symmetric(
+                      vertical: AppSpacing.xs,
+                    ),
                     child: Column(
                       children: [
                         for (var index = 0; index < items.length; index++) ...[
                           CommitmentTile(
                             commitment: items[index],
+                            isPaid: items[index].isPaidFor(DateTime.now()),
+                            onPaidChanged: () => ref
+                                .read(commitmentsProvider.notifier)
+                                .togglePaid(items[index], DateTime.now()),
                             onEdit: () => _showCommitmentDialog(
                               context,
                               ref,
                               commitment: items[index],
                             ),
-                            onToggle: () => ref.read(commitmentsProvider.notifier).toggle(items[index]),
-                            onDelete: () => ref.read(commitmentsProvider.notifier).remove(items[index]),
+                            onToggle: () => ref
+                                .read(commitmentsProvider.notifier)
+                                .toggle(items[index]),
+                            onDelete: () => ref
+                                .read(commitmentsProvider.notifier)
+                                .remove(items[index]),
                           ),
-                          if (index < items.length - 1) const Divider(height: 1),
+                          if (index < items.length - 1)
+                            const Divider(height: 1),
                         ],
                       ],
                     ),
@@ -210,7 +222,12 @@ class _CommitmentsScreenState extends ConsumerState<CommitmentsScreen> {
 }
 
 class _CommitmentFormValue {
-  const _CommitmentFormValue(this.name, this.amountSen, this.dueDay, this.category);
+  const _CommitmentFormValue(
+    this.name,
+    this.amountSen,
+    this.dueDay,
+    this.category,
+  );
   final String name;
   final int amountSen;
   final int dueDay;
@@ -289,36 +306,60 @@ class _CommitmentDialogState extends State<_CommitmentDialog> {
               controller: _name,
               autofocus: true,
               textCapitalization: TextCapitalization.words,
-              decoration: const InputDecoration(labelText: 'Name', prefixIcon: Icon(Icons.edit_outlined)),
+              decoration: const InputDecoration(
+                labelText: 'Name',
+                prefixIcon: Icon(Icons.edit_outlined),
+              ),
               maxLength: 80,
-              validator: (value) => (value?.trim().isEmpty ?? true) ? 'Enter a name.' : null,
+              validator: (value) =>
+                  (value?.trim().isEmpty ?? true) ? 'Enter a name.' : null,
             ),
             const SizedBox(height: AppSpacing.sm),
             TextFormField(
               controller: _amount,
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              decoration: const InputDecoration(labelText: 'Monthly amount', prefixText: 'RM ', prefixIcon: Icon(Icons.payments_outlined)),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              decoration: const InputDecoration(
+                labelText: 'Monthly amount',
+                prefixText: 'RM ',
+                prefixIcon: Icon(Icons.payments_outlined),
+              ),
               validator: (value) {
                 final sen = _parseSen(value ?? '');
-                return sen == null || sen <= 0 ? 'Enter a valid amount above RM 0.00.' : null;
+                return sen == null || sen <= 0
+                    ? 'Enter a valid amount above RM 0.00.'
+                    : null;
               },
             ),
             const SizedBox(height: AppSpacing.md),
             TextFormField(
               controller: _dueDay,
               keyboardType: TextInputType.number,
-              decoration: const InputDecoration(labelText: 'Due day', hintText: '1–31', prefixIcon: Icon(Icons.calendar_today_outlined)),
+              decoration: const InputDecoration(
+                labelText: 'Due day',
+                hintText: '1–31',
+                prefixIcon: Icon(Icons.calendar_today_outlined),
+              ),
               validator: (value) {
                 final day = int.tryParse(value ?? '');
-                return day == null || day < 1 || day > 31 ? 'Enter a day from 1 to 31.' : null;
+                return day == null || day < 1 || day > 31
+                    ? 'Enter a day from 1 to 31.'
+                    : null;
               },
             ),
             const SizedBox(height: AppSpacing.md),
             DropdownButtonFormField<CommitmentCategory>(
               initialValue: _category,
-              decoration: const InputDecoration(labelText: 'Category', prefixIcon: Icon(Icons.category_outlined)),
+              decoration: const InputDecoration(
+                labelText: 'Category',
+                prefixIcon: Icon(Icons.category_outlined),
+              ),
               items: CommitmentCategory.values
-                  .map((item) => DropdownMenuItem(value: item, child: Text(item.label)))
+                  .map(
+                    (item) =>
+                        DropdownMenuItem(value: item, child: Text(item.label)),
+                  )
                   .toList(),
               onChanged: (value) => setState(() => _category = value!),
             ),
@@ -327,7 +368,10 @@ class _CommitmentDialogState extends State<_CommitmentDialog> {
       ),
     ),
     actions: [
-      TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancel')),
+      TextButton(
+        onPressed: () => Navigator.pop(context),
+        child: const Text('Cancel'),
+      ),
       FilledButton(onPressed: _submit, child: const Text('Save')),
     ],
   );
